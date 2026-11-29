@@ -1,0 +1,20 @@
+# Zugangsdaten / Sitzungen niemals committen
+.env
+.env.*
+*.key
+*.pem
+cookies*.json
+*cookies*.txt
+credentials*.json
+secrets*.json
+.claude/settings.local.json
+storage_state*.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
