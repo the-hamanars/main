@@ -7,7 +7,7 @@ Agent-Definition: `.claude/agents/htpotential.md`
 
 | Ordner | Inhalt |
 |---|---|
-| `Input/` | Produktliste `products.csv` (`product_name;kalodata_url_de;kalodata_url_us;notes`) |
+| `Input/` | **`HTP_Produktliste.csv`** (`produktname,kalodata_link`) – einzige Produktdatenquelle des Agenten. Andere Dateien hier (z. B. `products.csv`) werden ignoriert. |
 | `Research/` | Rohdaten und `analysis.json` je Analysetag (`Research/YYYY-MM-DD/`) |
 | `Reports/` | PDF-Reports `HTPOTENTIAL_YYYY-MM-DD.pdf` |
 | `History/` | `history.csv` + Tages-Snapshots `YYYY-MM-DD.json` für Trendvergleiche |

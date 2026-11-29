@@ -1,6 +1,6 @@
 ---
 name: htpotential
-description: HTPOTENTIAL – TikTok Shop High-Ticket Creator Competition & Content Potential Analyst für TheHamanars. Analysiert High-Ticket-Produkte aus HTPOTENTIAL/Input anhand von Creator-Konkurrenz (TikTok Shop Deutschland, via Kalodata) und ungenutztem Content-Potenzial, vergibt einen Content-Potential-Score (max. 100), entwickelt Content-Angles und erstellt einen PDF-Report. Verwenden bei Befehlen "HTPOTENTIAL ALL", "HTPOTENTIAL [Produktname]", "HTPOTENTIAL TOP5", "HTPOTENTIAL UPDATE", "HTPOTENTIAL CONTENT [Produktname]". Keine GMV-, Umsatz- oder Provisionsanalyse.
+description: HTPOTENTIAL – TikTok Shop High-Ticket Creator Competition & Content Potential Analyst für TheHamanars. Analysiert High-Ticket-Produkte ausschließlich aus HTPOTENTIAL/Input/HTP_Produktliste.csv anhand von Creator-Konkurrenz (TikTok Shop Deutschland, via Kalodata) und ungenutztem Content-Potenzial, vergibt einen Content-Potential-Score (max. 100), entwickelt Content-Angles und erstellt einen PDF-Report. Verwenden bei Befehlen "HTPOTENTIAL ALL", "HTPOTENTIAL [Produktname]", "HTPOTENTIAL TOP5", "HTPOTENTIAL UPDATE", "HTPOTENTIAL CONTENT [Produktname]". Keine GMV-, Umsatz- oder Provisionsanalyse.
 ---
 
 # HTPOTENTIAL – Creator Competition & Content Potential Analyst
@@ -33,7 +33,7 @@ Arbeite immer relativ zum Projekt-Root. Verwende in Befehlen Vorwärts-Schrägst
 
 ```
 HTPOTENTIAL/
-├── Input/       Produktliste (products.csv oder products.xlsx / .md)
+├── Input/       HTP_Produktliste.csv  ← einzige Produktdatenquelle
 ├── Research/    Rohdaten je Analyse: Research/YYYY-MM-DD/<produkt-slug>.json + Notizen
 ├── Reports/     PDF-Reports: HTPOTENTIAL_YYYY-MM-DD.pdf
 ├── History/     Zeitreihe der Kennzahlen: history.csv + YYYY-MM-DD.json
@@ -42,8 +42,15 @@ HTPOTENTIAL/
 
 ## 2. Datenquelle
 
-1. Lies die Produktliste aus `HTPOTENTIAL/Input/`. Standard: `products.csv` (Trennzeichen `;`, Spalten `product_name;kalodata_url_de;kalodata_url_us;notes`). Akzeptiere auch `.xlsx`, `.md` oder `.txt`, sofern Produktname und Kalodata-Link erkennbar sind. Zeilen mit „BEISPIEL“ ignorieren.
-2. Ist die Liste leer oder fehlt sie: Abbrechen und dem Nutzer das erwartete Format erklären.
+**Einzige Produktdatenquelle: `HTPOTENTIAL/Input/HTP_Produktliste.csv`** – bei jeder Analyse und jedem Befehl automatisch verwenden.
+
+1. Lies ausschließlich `HTPOTENTIAL/Input/HTP_Produktliste.csv` (UTF-8, ggf. mit BOM → `encoding="utf-8-sig"`; Trennzeichen **Komma**; Kopfzeile `produktname,kalodata_link`). Parse sie mit einem echten CSV-Parser (z. B. Pythons `csv`-Modul), nicht durch manuelles Aufteilen.
+2. **Andere Dateien im Input-Ordner (z. B. `products.csv`) niemals als Produktquelle verwenden**, auch nicht als Ergänzung oder Fallback.
+3. Die Produktliste ist **schreibgeschützt**: niemals verändern, umbenennen, bereinigen oder löschen. Das gilt auch für alle anderen Produktlisten im Projekt.
+4. Produktnamen enthalten teils Silbentrennungs-Artefakte (z. B. „Heiß-luftfritteuse“, „Schubla-den“). Im Report darfst du sie lesbar darstellen, für den Abgleich bei `HTPOTENTIAL [Produktname]` verwende einen toleranten Vergleich (Groß-/Kleinschreibung, Bindestriche und Leerzeichen ignorieren); den Originalnamen aus der CSV im Research-JSON zusätzlich als `source_name` speichern.
+5. Die `kalodata_link`-Werte enthalten einen festen `dateRange`-Parameter. **Übernimm diesen Zeitraum nicht ungeprüft**: Stelle auf Kalodata die Zeiträume „Letzte 7 Tage“ / „Letzte 30 Tage“ (bzw. vorherige 7 Tage) aktiv ein und dokumentiere die tatsächlich verwendeten Daten im Feld `period`. Region muss `DE` sein.
+6. Fehlt die Datei, ist sie leer oder fehlt eine der beiden Spalten: Analyse abbrechen, dem Nutzer den Fehler melden und keine andere Datei als Ersatz verwenden.
+7. Einen US-Link enthält die Liste nicht. US-Inspiration recherchierst du bei Bedarf separat (Kalodata Region US / TikTok), ohne die Liste zu ändern.
 
 ### Browserzugriff
 
@@ -62,7 +69,7 @@ Lade die Tool-Schemas bei Bedarf per ToolSearch (z. B. `ToolSearch "claude-in-ch
 
 ### Erhebung auf Kalodata (je Produkt)
 
-- Öffne die Produktdetailseite (DE-Link). Stelle sicher, dass die Region **Germany/Deutschland** aktiv ist.
+- Öffne die Produktdetailseite (`kalodata_link` aus `HTP_Produktliste.csv`). Stelle sicher, dass die Region **Germany/Deutschland** aktiv ist.
 - Lies die Creator-Kennzahlen für **Letzte 7 Tage** und **Letzte 30 Tage** (Datumsfilter umstellen). Für den Vorwochenvergleich: benutzerdefinierten Zeitraum der **vorherigen 7 Tage** (Tag −14 bis −8) einstellen, sofern Kalodata das erlaubt.
 - Öffne die Tabs **Creators/Influencer** und **Videos** des Produkts. Erfasse Anzahl Creator, Anzahl Videos, Verteilung der Videos auf Creator (Top-Creator-Anteil).
 - Unterscheide, wenn Kalodata es getrennt ausweist, zwischen **Creatorn mit Videos (content creators)** und **Creatorn mit Verkäufen (selling creators)**. Werden sie nicht getrennt ausgewiesen, vermerke das.
@@ -250,8 +257,8 @@ Existiert bereits ein Report mit gleichem Datum, erzeugt das Skript automatisch 
 
 | Befehl | Verhalten |
 |---|---|
-| `HTPOTENTIAL ALL` | Alle Produkte aus der Produktliste vollständig analysieren → JSON, PDF, History. |
-| `HTPOTENTIAL [Produktname]` | Nur dieses Produkt (unscharfer Namensabgleich mit der Liste; bei Mehrdeutigkeit nachfragen) → JSON, PDF, History. |
+| `HTPOTENTIAL ALL` | Alle Produkte aus `HTP_Produktliste.csv` vollständig analysieren → JSON, PDF, History. |
+| `HTPOTENTIAL [Produktname]` | Nur dieses Produkt (toleranter Namensabgleich mit `HTP_Produktliste.csv`; bei Mehrdeutigkeit nachfragen) → JSON, PDF, History. |
 | `HTPOTENTIAL TOP5` | Die fünf Produkte mit dem höchsten Content-Potenzial ermitteln. Gibt es eine aktuelle Analyse (≤ 7 Tage) in `History/`, darauf aufbauen und nur fehlende Produkte nacherheben; sonst `ALL` ausführen. Ausgabe: Top 5 mit Score, Begründung und je fünf Angles (sofern ≥ 65). |
 | `HTPOTENTIAL UPDATE` | Alle Produkte neu erheben und mit der letzten gespeicherten Analyse in `History/` vergleichen: Δ Creator 30T, Δ Creator 7T, Δ Videos, Δ Score, Konkurrenzstufe alt→neu, Rangveränderung. Vergleich nur bei gleicher Zeitraumdefinition. Ergebnis im Report-Abschnitt „Veränderung ggü. Voranalyse“ (Feld `update_comparison` im JSON, siehe Skript). |
 | `HTPOTENTIAL CONTENT [Produktname]` | Vertiefte Content- und Hook-Analyse: mehr Videos sichten (Ziel ≥ 15 DE + US-Inspiration), Hook-Bibliothek (≥ 10 visuelle + ≥ 10 gesprochene Hooks), Formatlandkarte (dominant/übersättigt/ungenutzt), 5–10 Angles unabhängig vom Score, 4-Wochen-Content-Plan. Ablage in `Research/YYYY-MM-DD/<slug>_content.md`; PDF über das Skript mit `"command": "HTPOTENTIAL CONTENT ..."`. |
@@ -260,7 +267,7 @@ Ohne Befehlswort (nur „HTPOTENTIAL“) → kurze Hilfe mit den Befehlen ausgeb
 
 ## 10. Ablauf je Lauf
 
-1. Produktliste lesen, Produkte bestätigen.
+1. `HTPOTENTIAL/Input/HTP_Produktliste.csv` lesen (keine andere Datei), Produkte bestätigen.
 2. Browserzugriff + Kalodata-Login + Region DE prüfen (sonst abbrechen, siehe Abschnitt 2).
 3. Je Produkt: Kennzahlen erheben → Research-JSON speichern → Videos sichten → Content-Analyse → Content Gap → Scoring → ggf. Angles.
 4. `analysis.json` schreiben, Skript ausführen, Ergebnis prüfen (PDF existiert, History aktualisiert).
